@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photo Location Manager</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1522;color:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:36px}
+header{background:#182438;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3c57;position:sticky;top:0;z-index:100}
+h1{font-size:18px;margin:0;font-weight:700}
+h2{font-size:18px;margin:0 0 10px;color:#ffffff}
+h3{font-size:15px;margin:14px 0 8px;color:#c7d4e6}
+button{background:#2878ed;color:#fff;border:0;padding:10px 14px;border-radius:8px;margin:4px 2px;cursor:pointer;font-size:14px;font-weight:600;transition:opacity .15s}
+button:active{opacity:.8}
+button.red{background:#d74747}
+button.green{background:#169b68}
+button.secondary{background:#344865}
+button.full{width:100%;margin:6px 0}
+input,textarea,select{width:100%;padding:11px 12px;margin:6px 0 12px;border:1px solid #45536a;border-radius:8px;background:#1a2639;color:#fff;font-size:14px}
+textarea{min-height:84px;resize:vertical}
+label{font-size:13px;color:#b7c5d8;font-weight:600;display:block}
+.panel{background:#1b2a40;margin:12px 14px;padding:16px;border-radius:14px;border:1px solid #293c57;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#22354f;padding:14px;border-radius:12px;text-align:center;border:1px solid #304666}
+.stat span{font-size:11px;color:#a9bbd4;text-transform:uppercase;letter-spacing:.5px}
+.stat b{font-size:22px;display:block;margin-top:6px;color:#fff}
+.item{background:#23334b;padding:14px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere;border:1px solid #314666}
+.item img{width:100%;max-height:240px;object-fit:contain;border-radius:8px;background:#101827;margin:8px 0;cursor:pointer}
+.payment-box{background:#142133;border:1px dashed #4a83d8;padding:12px;border-radius:10px;margin:10px 0 14px;white-space:pre-wrap;font-size:14px;color:#dce8ff}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.toolbar input,.toolbar select{margin:0;flex:1;min-width:140px}
+small{color:#a9bbd4;display:block;margin-top:4px}
+#loginBox{max-width:420px;margin:36px auto}
+.menu{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;background:#152033;border-bottom:1px solid #273752}
+.menu button{flex:1;min-width:100px;padding:10px;font-size:13px;margin:0}
+.badge{display:inline-block;padding:4px 9px;border-radius:20px;font-size:12px;font-weight:700;margin:4px 0}
+.badge-Pending{background:#4f3c12;color:#ffd36a}
+.badge-Approved{background:#144d38;color:#7ef2c2}
+.badge-Rejected{background:#521c1c;color:#ff9e9e}
+.status{padding:9px 12px;border-radius:8px;margin:8px 0;font-size:13px;font-weight:600}
+.locked{background:#49351e;color:#ffd38a;border:1px solid #6e4f2b}
+.unlocked{background:#164c38;color:#a5f2c9;border:1px solid #216e51}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn-row button{flex:1;min-width:110px;margin:0}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f1726;color:#fff;border:1px solid #3c5882;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;z-index:1200;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#imgModal{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:1100;padding:16px}
+#imgModal img{max-width:100%;max-height:88vh;border-radius:8px}
+#imgModal button{position:absolute;top:14px;right:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📍 Photo Location Manager</h1>
+  <button id="menuBtn" class="hidden" onclick="toggleMenu()">☰ Menu</button>
+</header>
+<div id="loginBox" class="panel">
+  <h2>Sign In</h2>
+  <label>Email</label>
+  <input id="loginEmail" type="email" placeholder="Enter email">
+  <label>Password</label>
+  <input id="loginPass" type="password" placeholder="Enter password">
+  <button class="full" onclick="login()">Login</button>
+  <p id="loginMsg" style="color:#ff8b8b;font-size:14px;margin:8px 0 0"></p>
+
+</div>
+
+<div id="app" class="hidden">
+  <div id="menu" class="menu hidden">
+    <button onclick="showPage('home')">Dashboard</button>
+    <button id="usersMenu" onclick="showPage('users')">Users</button>
+    <button id="photosMenu" onclick="showPage('photos')">Photos</button>
+    <button id="paymentsMenu" onclick="showPage('payments')">Payments</button>
+    <button id="methodsMenu" onclick="showPage('methods')">Settings</button>
+    <button onclick="logout()" class="red">Logout</button>
+  </div>
+
+  <div id="home" class="page panel">
+    <h2 id="welcome">Dashboard</h2>
+    <div id="adminStats" class="grid">
+      <div class="stat"><span>Users</span><b id="userCount">0</b></div>
+      <div class="stat"><span>Photos</span><b id="photoCount">0</b></div>
+      <div class="stat"><span>Pending Pay</span><b id="pendingCount">0</b></div>
+      <div class="stat"><span>Unlocks / AED</span><b id="unlockSummary">0 / 0</b></div>
+    </div>
+
+    <div id="adminTools" class="hidden">
+      <h3>Offline Backup & Reset</h3>
+      <div class="btn-row">
+        <button class="secondary" onclick="exportBackup()">Export JSON</button>
+        <button class="secondary" onclick="el('importFile').click()">Import JSON</button>
+        <button class="red" onclick="resetDemoData()">Reset Data</button>
+      </div>
+      <input id="importFile" type="file" accept="application/json" class="hidden" onchange="importBackup(event)">
+    </div>
+
+    <div id="userHome" class="hidden">
+      <h3>Payment Instructions (Offline Test)</h3>
+      <div id="userPaymentBox" class="payment-box"></div>
+      <button class="secondary" onclick="copyPaymentInstructions()">Copy Payment Details</button>
+
+      <div class="grid" style="margin-top:14px">
+        <div class="stat"><span>Unlocked</span><b id="userUnlockedCount">0</b></div>
+        <div class="stat"><span>Pending</span><b id="userPendingCount">0</b></div>
+      </div>
+import { Client, Account, ID } from 'appwrite'
+
+const client = new Client()
+  .setEndpoint(import.meta.env.VITE_APPWRITE_ENDPOINT)
+  .setProject(import.meta.env.VITE_APPWRITE_PROJECT_ID)
+
+const account = new Account(client)
+const app = document.querySelector('#app')
+
+function renderHome(user) {
+  if (!user) {
+    app.innerHTML = `
+      <p>Sign in to get started.</p>
+      <p>
+        <a href="/sign-in">Sign in</a> · <a href="/sign-up">Sign up</a>
+      </p>
+    `
+    return
+  }
+  app.innerHTML = `
+    <p>Hello, ${user.name}</p>
+    <button type="button" id="sign-out">Sign out</button>
+  `
+  document.querySelector('#sign-out').addEventListener('click', async () => {
+    await account.deleteSession({ sessionId: 'current' })
+    renderHome(null)
+  })
+}
+
+function renderSignIn() {
+  app.innerHTML = `
+    <form id="sign-in-form">
+      <h1>Sign in</h1>
+      <p id="error"></p>
+      <input type="email" name="email" placeholder="Email" required />
+      <input type="password" name="password" placeholder="Password" required />
+      <button type="submit">Sign in</button>
+      <p>No account? <a href="/sign-up">Sign up</a></p>
+    </form>
+  `
+  document
+    .querySelector('#sign-in-form')
+    .addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const form = new FormData(e.target)
+    try {
+      await account.createEmailPasswordSession({
+        email: form.get('email'),
+        password: form.get('password'),
+      })
+      window.location.href = '/'
+    } catch (err) {
+      document.querySelector('#error').textContent =
+        err instanceof Error ? err.message : 'Sign in failed'
+    }
+  })
+}
+
+function renderSignUp() {
+  app.innerHTML = `
+    <form id="sign-up-form">
+      <h1>Sign up</h1>
+      <p id="error"></p>
+      <input type="text" name="name" placeholder="Name" />
+      <input type="email" name="email" placeholder="Email" required />
+      <input type="password" name="password" placeholder="Password" required />
+      <button type="submit">Sign up</button>
+      <p>Already have an account? <a href="/sign-in">Sign in</a></p>
+    </form>
+  `
+  document
+    .querySelector('#sign-up-form')
+    .addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const form = new FormData(e.target)
+    try {
+      await account.create({
+        userId: ID.unique(),
+        email: form.get('email'),
+        password: form.get('password'),
+        name: form.get('name').trim() || undefined,
+      })
+      await account.createEmailPasswordSession({
+        email: form.get('email'),
+        password: form.get('password'),
+      })
+      window.location.href = '/'
+    } catch (err) {
+      document.querySelector('#error').textContent =
+        err instanceof Error ? err.message : 'Sign up failed'
+    }
+  })
+}
+
+const path = window.location.pathname
+if (path === '/sign-in') {
+  renderSignIn()
+} else if (path === '/sign-up') {
+  renderSignUp()
+} else {
+  app.innerHTML = '<p>Loading...</p>'
+  account
+    .get()
+    .then((user) => renderHome(user))
+    .catch(() => renderHome(null))
+}
+      <h3>Locations & Photos</h3>
+      <div class="toolbar">
+        <input id="userSearch" type="search" placeholder="Search photo or location..." oninput="renderUser()">
+        <select id="userFilter" onchange="renderUser()">
+          <option value="all">All</option>
+          <option value="unlocked">Unlocked</option>
+          <option value="locked">Locked</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+      <div id="myPhotos"></div>
+
+      <h3>My Payment History</h3>
+      <div id="myPayments"></div>
+    </div>
+  </div>
+    <div id="users" class="page panel hidden">
+    <h2>Manage Users</h2>
+    <label>Full Name</label>
+    <input id="newName" placeholder="e.g. Rahul Sharma">
+    <label>Email</label>
+    <input id="newEmail" type="email" placeholder="user@example.com">
+    <label>Password (min 6 chars)</label>
+    <input id="newPass" type="password" placeholder="Password">
+    <button class="green full" onclick="addUser()">Create User</button>
+    <div id="usersList"></div>
+  </div>
+
+  <div id="photos" class="page panel hidden">
+    <h2>Manage Photos</h2>
+    <label>Photo Name</label>
+    <input id="photoName" placeholder="Site / Checkpoint title">
+    <label>Location / Details</label>
+    <input id="photoLocation" placeholder="Maps link or coordinates">
+    <label>Price (AED)</label>
+    <input id="photoPrice" type="number" min="0" step="0.01" placeholder="Price">
+    <label>Select Photo (&lt; 2 MB)</label>
+    <input id="photoFile" type="file" accept="image/*">
+    <button class="green full" onclick="addPhoto()">Upload Photo</button>
+    <div id="allPhotos"></div>
+  </div>
+
+  <div id="payments" class="page panel hidden">
+    <h2>Payment Requests</h2>
+    <div class="toolbar">
+      <select id="payFilter" onchange="renderAdminPayments()">
+        <option value="all">All Requests</option>
+        <option value="Pending">Pending</option>
+        <option value="Approved">Approved</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+      <input id="paySearch" type="search" placeholder="Search email or ref..." oninput="renderAdminPayments()">
+    </div>
+    <div id="paymentList"></div>
+  </div>
+
+  <div id="methods" class="page panel hidden">
+    <h2>Payment Settings</h2>
+    <label>Payment Instructions</label>
+    <textarea id="paymentInstructions" placeholder="Bank / IBAN / UPI / PayPal details"></textarea>
+    <button class="green full" onclick="saveMethods()">Save Payment Settings</button>
+    <p id="methodStatus" class="status unlocked hidden"></p>
+  </div>
+</div>
+
+<div id="imgModal" class="hidden" onclick="closeModal(event)">
+  <button class="red" onclick="closeModal()">✕ Close</button>
+  <img id="modalImg" src="" alt="Preview">
+</div>
+<div id="toast" class="hidden"></div>
+<script>
+"use strict";
+const KEY = "plm_demo_data_v3";
+let data;
+let current = null;
+let toastTimer = null;
+
+function defaultData(){
+  return {
+    users: [],
+    photos: [],
+    payments: [],
+    methods: "Bank / Transfer: Demo Offline Account\nReference: Include your email."
+  };
+}
+
+function loadData(){
+  try{
+    const saved = localStorage.getItem(KEY);
+    if(!saved) return defaultData();
+    const parsed = JSON.parse(saved);
+    if(!parsed || !Array.isArray(parsed.users) || !Array.isArray(parsed.photos) || !Array.isArray(parsed.payments)){
+      return defaultData();
+    }
+    parsed.photos.forEach(p => { if(!Array.isArray(p.unlocked)) p.unlocked = []; });
+    return parsed;
+  }catch(e){
+    console.error(e);
+    return defaultData();
+  }
+}
+
+data = loadData();
+
+function save(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(data));
+    return true;
+  }catch(e){
+    toast("Storage full! Use smaller images or export backup.");
+    console.error(e);
+    return false;
+  }
+}
+
+const el = id => document.getElementById(id);
+const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg){
+  const t = el("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+
+function openModal(src){
+  el("modalImg").src = src;
+  el("imgModal").classList.remove("hidden");
+}
+
+function closeModal(e){
+  if(e && e.target !== el("imgModal") && e.target.tagName !== "BUTTON") return;
+  el("imgModal").classList.add("hidden");
+  el("modalImg").src = "";
+}
+
+function toggleMenu(){
+  if(!current?.admin) return;
+  el("menu").classList.toggle("hidden");
+}
+
+function showPage(id){
+  if(!current) return;
+  const allowed = current.admin ? ["home","users","photos","payments","methods"] : ["home"];
+  if(!allowed.includes(id)) return;
+  document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+  el(id).classList.remove("hidden");
+  el("menu").classList.add("hidden");
+  render();
+}
+
+function login(){
+  const email = el("loginEmail").value.trim().toLowerCase();
+  const pass = el("loginPass").value;
+  el("loginMsg").textContent = "";
+  if(!email || !pass){ el("loginMsg").textContent = "Enter email and password."; return; }
+
+  if(email === "admin@local.app" && pass === "Admin123!"){
+    current = { id:"admin", email, name:"Administrator", admin:true };
+  }else{
+    const user = data.users.find(u => u.email === email && u.pass === pass && u.active === true);
+    if(!user){ el("loginMsg").textContent = "Incorrect login details or account disabled."; return; }
+    current = { ...user, admin:false };
+  }
+
+  el("loginBox").classList.add("hidden");
+  el("app").classList.remove("hidden");
+  el("menuBtn").classList.toggle("hidden", !current.admin);
+  ["usersMenu","photosMenu","paymentsMenu","methodsMenu","adminStats","adminTools"].forEach(id => el(id).classList.toggle("hidden", !current.admin));
+  el("userHome").classList.toggle("hidden", current.admin);
+  el("welcome").textContent = (current.admin ? "Admin Dashboard" : "Welcome, " + current.name);
+  showPage("home");
+}
+
+function logout(){
+  current = null;
+  el("app").classList.add("hidden");
+  el("menuBtn").classList.add("hidden");
+  el("loginBox").classList.remove("hidden");
+  el("loginPass").value = "";
+  el("loginMsg").textContent = "";
+  el("menu").classList.add("hidden");
+}
+
+function addUser(){
+  if(!current?.admin) return;
+  const name = el("newName").value.trim();
+  const email = el("newEmail").value.trim().toLowerCase();
+  const pass = el("newPass").value;
+  if(!name || !email || !pass) return toast("Fill all user details.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast("Enter a valid email.");
+  if(pass.length < 6) return toast("Password must be at least 6 chars.");
+  if(email === "admin@local.app" || data.users.some(u => u.email === email)) return toast("Email already exists.");
+
+  const user = { id:Date.now(), name, email, pass, active:true };
+  data.users.push(user);
+  if(!save()){ data.users.pop(); return; }
+  el("newName").value = el("newEmail").value = el("newPass").value = "";
+  render();
+  toast("User created.");
+}
+
+function toggleUser(id){
+  if(!current?.admin) return;
+  const u = data.users.find(x => x.id === id);
+  if(!u) return;
+  u.active = !u.active;
+  if(!save()){ u.active = !u.active; return; }
+  render();
+}
+
+function deleteUser(id){
+  if(!current?.admin || !confirm("Delete this user?")) return;
+  const snap = JSON.stringify(data);
+  data.users = data.users.filter(u => u.id !== id);
+  data.payments = data.payments.filter(p => p.userId !== id);
+  data.photos.forEach(ph => { ph.unlocked = ph.unlocked.filter(uid => uid !== id); });
+  if(!save()){ data = JSON.parse(snap); return; }
+  render();
+  toast("User deleted.");
+}
+
+function addPhoto(){
+  if(!current?.admin) return;
+  const name = el("photoName").value.trim();
+  const location = el("photoLocation").value.trim();
+  const price = Number(el("photoPrice").value);
+  const file = el("photoFile").files[0];
+  if(!name || !file || el("photoPrice").value.trim() === "" || !Number.isFinite(price) || price < 0) return toast("Enter name, price, and image.");
+  if(!file.type.startsWith("image/") || file.size > 2*1024*1024) return toast("Image must be < 2 MB.");
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const photo = { id:Date.now(), name, location, price, image:reader.result, unlocked:[] };
+    data.photos.push(photo);
+    if(!save()){ data.photos.pop(); return; }
+    el("photoName").value = el("photoLocation").value = el("photoPrice").value = el("photoFile").value = "";
+    render();
+    toast("Photo uploaded.");
+  };
+  reader.readAsDataURL(file);
+}
+
+function deletePhoto(id){
+  if(!current?.admin || !confirm("Delete this photo?")) return;
+  const snap = JSON.stringify(data);
+  data.photos = data.photos.filter(p => p.id !== id);
+  data.payments = data.payments.filter(p => p.photoId !== id);
+  if(!save()){ data = JSON.parse(snap); return; }
+  render();
+  toast("Photo deleted.");
+}
+
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "plm-backup.json";
+  a.click();
+  toast("Backup exported.");
+}
+
+function importBackup(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const parsed = JSON.parse(r.result);
+      if(!Array.isArray(parsed.users) || !Array.isArray(parsed.photos) || !Array.isArray(parsed.payments)) throw 0;
+      data = { ...defaultData(), ...parsed };
+      save();
+      render();
+      toast("Backup imported.");
+    }catch(_){ toast("Invalid backup JSON."); }
+  };
+  r.readAsText(file);
+}
+
+function resetDemoData(){
+  if(!current?.admin || !confirm("Reset all offline demo data?")) return;
+  data = defaultData();
+  save();
+  render();
+  toast("Demo data reset.");
+}
+function copyPaymentInstructions(){
+  const txt = data.methods || "";
+  if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(txt).then(() => toast("Payment details copied.")).catch(() => toast("Select and copy manually."));
+  }else{
+    toast("Select and copy manually.");
+  }
+}
+
+function requestPayment(id){
+  if(!current || current.admin) return;
+  const photo = data.photos.find(p => p.id === id);
+  if(!photo) return;
+  if(photo.unlocked.includes(current.id)) return toast("Already unlocked.");
+  if(data.payments.some(p => p.photoId === id && p.userId === current.id && p.status === "Pending")){
+    return toast("Payment request already pending.");
+  }
+
+  const ref = (el("ref" + id)?.value || "").trim();
+  const file = el("proof" + id)?.files?.[0];
+  if(!file) return toast("Select payment screenshot.");
+  if(!file.type.startsWith("image/") || file.size > 2*1024*1024) return toast("Screenshot must be < 2 MB.");
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const payment = {
+      id: Date.now(),
+      photoId: id,
+      userId: current.id,
+      userEmail: current.email,
+      amount: photo.price,
+      ref,
+      proof: reader.result,
+      status: "Pending",
+      note: "",
+      createdAt: new Date().toLocaleString()
+    };
+    data.payments.push(payment);
+    if(!save()){ data.payments.pop(); return; }
+    render();
+    toast("Payment proof submitted.");
+  };
+  reader.readAsDataURL(file);
+}
+
+function approvePayment(id, approved){
+  if(!current?.admin) return;
+  const payment = data.payments.find(p => p.id === id);
+  if(!payment || payment.status !== "Pending") return;
+  const photo = data.photos.find(x => x.id === payment.photoId);
+  if(approved && !photo) return toast("Photo not found.");
+
+  const note = (el("note" + id)?.value || "").trim();
+  const snap = JSON.stringify(data);
+  payment.status = approved ? "Approved" : "Rejected";
+  payment.note = note || (approved ? "Verified offline" : "Proof rejected");
+  if(approved && photo && !photo.unlocked.includes(payment.userId)){
+    photo.unlocked.push(payment.userId);
+  }
+  if(!save()){ data = JSON.parse(snap); return; }
+  render();
+  toast(approved ? "Payment approved & unlocked." : "Payment rejected.");
+}
+
+function toggleManualUnlock(photoId, userId){
+  if(!current?.admin) return;
+  const photo = data.photos.find(p => p.id === photoId);
+  if(!photo) return;
+  const snap = JSON.stringify(data);
+  if(photo.unlocked.includes(userId)){
+    photo.unlocked = photo.unlocked.filter(u => u !== userId);
+  }else{
+    photo.unlocked.push(userId);
+  }
+  if(!save()){ data = JSON.parse(snap); return; }
+  render();
+  toast("Access updated.");
+}
+
+function saveMethods(){
+  if(!current?.admin) return;
+  const old = data.methods;
+  data.methods = el("paymentInstructions").value.trim();
+  if(!save()){ data.methods = old; return; }
+  const st = el("methodStatus");
+  st.textContent = "Payment settings saved.";
+  st.classList.remove("hidden");
+  toast("Saved.");
+}
+
+function loadMethods(){
+  el("paymentInstructions").value = data.methods || "";
+  el("userPaymentBox").textContent = data.methods || "No payment instructions set.";
+}
+
+function render(){
+  if(!current) return;
+  const approvedPayments = data.payments.filter(p => p.status === "Approved");
+  const revenue = approvedPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+  el("userCount").textContent = data.users.length;
+  el("photoCount").textContent = data.photos.length;
+  el("pendingCount").textContent = data.payments.filter(p => p.status === "Pending").length;
+  el("unlockSummary").textContent = `${data.photos.reduce((n,p)=>n+p.unlocked.length,0)} / ${revenue}`;
+  loadMethods();
+  if(current.admin) renderAdmin();
+  else renderUser();
+}
+
+function renderAdmin(){
+  el("usersList").innerHTML = data.users.map(u => `
+    <div class="item">
+      <b>${safe(u.name)}</b> <span class="badge ${u.active?"badge-Approved":"badge-Rejected"}">${u.active?"Active":"Disabled"}</span><br>
+      <small>${safe(u.email)}</small>
+      <div class="btn-row">
+        <button onclick="toggleUser(${u.id})">${u.active?"Disable":"Activate"}</button>
+        <button class="red" onclick="deleteUser(${u.id})">Delete</button>
+      </div>
+    </div>
+  `).join("") || "<p>No users added.</p>";
+
+  el("allPhotos").innerHTML = data.photos.map(p => `
+    <div class="item">
+      <img src="${p.image}" alt="${safe(p.name)}" onclick="openModal(this.src)">
+      <b>${safe(p.name)}</b><br>
+      <small>${safe(p.location || "No location")}</small>
+      Price: AED ${p.price} · Unlocked: ${p.unlocked.length}
+      <div class="btn-row">
+        <button class="red" onclick="deletePhoto(${p.id})">Delete Photo</button>
+      </div>
+    </div>
+  `).join("") || "<p>No photos uploaded.</p>";
+
+  renderAdminPayments();
+}
+
+function renderAdminPayments(){
+  const filter = el("payFilter")?.value || "all";
+  const q = (el("paySearch")?.value || "").trim().toLowerCase();
+  const list = data.payments.filter(p => {
+    if(filter !== "all" && p.status !== filter) return false;
+    if(q && !`${p.userEmail} ${p.ref || ""}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  el("paymentList").innerHTML = list.map(p => {
+    const photo = data.photos.find(x => x.id === p.photoId);
+    const unlocked = photo?.unlocked.includes(p.userId);
+    return `
+      <div class="item">
+        <b>${safe(p.userEmail)}</b> <span class="badge badge-${safe(p.status)}">${safe(p.status)}</span><br>
+        Photo: ${safe(photo?.name || "Deleted photo")} · AED ${p.amount}<br>
+        ${p.ref ? `<small>Ref: ${safe(p.ref)}</small>` : ""}
+        ${p.createdAt ? `<small>${safe(p.createdAt)}</small>` : ""}
+        ${p.note ? `<small>Note: ${safe(p.note)}</small>` : ""}
+        <img src="${p.proof}" alt="Payment screenshot" onclick="openModal(this.src)">
+        ${p.status === "Pending" ? `
+          <input id="note${p.id}" placeholder="Optional admin note / UTR check">
+          <div class="btn-row">
+            <button class="green" onclick="approvePayment(${p.id},true)">Approve</button>
+            <button class="red" onclick="approvePayment(${p.id},false)">Reject</button>
+          </div>
+        ` : photo ? `
+          <button class="secondary full" onclick="toggleManualUnlock(${photo.id},${p.userId})">
+            ${unlocked ? "Revoke Unlock" : "Grant Unlock"}
+          </button>
+        ` : ""}
+      </div>
+    `;
+  }).join("") || "<p>No matching payment requests.</p>";
+}
+
+function renderUser(){
+  const q = (el("userSearch")?.value || "").trim().toLowerCase();
+  const mode = el("userFilter")?.value || "all";
+  let unlockedTotal = 0, pendingTotal = 0;
+
+  const cards = data.photos.map(p => {
+    const unlocked = p.unlocked.includes(current.id);
+    const pending = data.payments.some(x => x.photoId === p.id && x.userId === current.id && x.status === "Pending");
+    if(unlocked) unlockedTotal++;
+    if(pending) pendingTotal++;
+
+    if(mode === "unlocked" && !unlocked) return "";
+    if(mode === "locked" && unlocked) return "";
+    if(mode === "pending" && !pending) return "";
+    if(q && !`${p.name} ${p.location || ""}`.toLowerCase().includes(q)) return "";
+
+    return `
+      <div class="item">
+        <b>${safe(p.name)}</b><br>
+        <small>${safe(p.location || "Location unlocks after approval")}</small>
+        Price: AED ${p.price}
+        ${unlocked ? `
+          <div class="status unlocked">✓ Unlocked for you</div>
+          <img src="${p.image}" alt="${safe(p.name)}" onclick="openModal(this.src)">
+        ` : pending ? `
+          <div class="status locked">⏳ Payment verification pending</div>
+        ` : `
+          <div class="status locked">🔒 Locked Photo</div>
+          <label>Transaction Ref / Note (optional)</label>
+          <input id="ref${p.id}" placeholder="e.g. TXN-1042">
+          <label>Upload payment screenshot</label>
+          <input id="proof${p.id}" type="file" accept="image/*">
+          <button class="full" onclick="requestPayment(${p.id})">Submit Payment Proof</button>
+        `}
+      </div>
+    `;
+  }).join("");
+
+  el("userUnlockedCount").textContent = unlockedTotal;
+  el("userPendingCount").textContent = pendingTotal;
+  el("myPhotos").innerHTML = cards || "<p>No photos match this filter.</p>";
+
+  const history = data.payments.filter(p => p.userId === current.id);
+  el("myPayments").innerHTML = history.map(p => `
+    <div class="item">
+      <b>${safe(data.photos.find(x => x.id === p.photoId)?.name || "Deleted photo")}</b>
+      <span class="badge badge-${safe(p.status)}">${safe(p.status)}</span><br>
+      Amount: AED ${p.amount}
+      ${p.ref ? `<br><small>Ref: ${safe(p.ref)}</small>` : ""}
+      ${p.note ? `<br><small>Admin note: ${safe(p.note)}</small>` : ""}
+    </div>
+  `).join("") || "<p>No payment history.</p>";
+}
+
+function initializeApp(){
+  el("app").classList.add("hidden");
+  el("menuBtn").classList.add("hidden");
+  el("loginBox").classList.remove("hidden");
+  el("loginEmail").value = "";
+  el("loginPass").value = "";
+  el("loginMsg").textContent = "";
+}
+initializeApp();
+<script type="module">
+</body>
+</html>
+</script>
